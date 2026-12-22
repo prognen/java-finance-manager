@@ -26,7 +26,7 @@
 - [Экспорт и импорт](#экспорт-и-импорт)
 - [Архитектура](#архитектура)
 - [Тестирование](#тестирование)
-- [Качество кода и CI](#качество-кода-и-ci)
+- [Качество кода и CI/CD](#качество-кода-и-cicd)
 - [Структура репозитория](#структура-репозитория)
 
 ---
@@ -54,7 +54,7 @@
 
 - **JDK 21** или новее (проверено на JDK 21 и 26, CI собирает на JDK 21).
 - Maven устанавливать не нужно: в репозитории есть Maven Wrapper (`mvnw`, `mvnw.cmd`), он сам скачает нужную версию Maven.
-- Внешние библиотеки (Jackson, JUnit 5, AssertJ) Maven скачивает автоматически при сборке.
+- Внешние библиотеки (Jackson, JUnit 6, AssertJ) Maven скачивает автоматически при сборке.
 
 ## Сборка и запуск
 
@@ -339,7 +339,7 @@ data/
 
 Отчёт о покрытии после `verify` лежит в `target/site/jacoco/index.html`. Сборка падает, если покрытие строк ниже 70%. Текущее значение — около 94%.
 
-Набор тестов (119 тестов, JUnit 5 + AssertJ):
+Набор тестов (119 тестов, JUnit 6 + AssertJ):
 
 | Тест | Что проверяет |
 |---|---|
@@ -356,22 +356,29 @@ data/
 | `cli.StreamConsoleTest` | Чтение команд и форматирование сообщений |
 | `cli.CommandLoopIntegrationTest` | Сквозные сценарии через цикл команд на реальных файлах: пример из ТЗ, повторный вход, переводы, ошибки ввода, экспорт и импорт, справка |
 
-## Качество кода и CI
+## Качество кода и CI/CD
 
 | Инструмент | Назначение | Команда |
 |---|---|---|
 | Spotless + google-java-format (AOSP) | Единое форматирование | `./mvnw spotless:apply` — отформатировать, `./mvnw spotless:check` — проверить |
 | Checkstyle | Стиль и дизайн (`config/checkstyle/checkstyle.xml`) | `./mvnw checkstyle:check` |
 | JaCoCo | Покрытие тестами, порог 70% | `./mvnw verify` |
-| GitHub Actions | `./mvnw verify` на каждый push и pull request | `.github/workflows/ci.yml` |
+| GitHub Actions | Сборка, тесты и публикация релизов | [ci-cd.yml](.github/workflows/ci-cd.yml) |
 
-В CI отчёт о покрытии и собранный `finance-manager.jar` сохраняются как артефакты сборки.
+Джоба `build` запускается при push в любую ветку, при отправке тега `v*`, для pull request
+и вручную через **Actions → CI/CD → Run workflow**. Она настраивает Temurin 21 и кэш Maven,
+выполняет `./mvnw -B -ntp verify` и проверяет, что JAR создан и не пуст.
+В разделе **Artifacts** можно скачать `finance-manager` (архив с JAR) и `jacoco-report` (отчёт о покрытии).
+
+При отправке нового тега `v*` (например, `v1.0.0`) после успешной сборки джоба `release`
+публикует этот же `finance-manager.jar` в GitHub Releases. Ручной запуск релиз не создаёт.
+Скачанный JAR можно запустить командой `java -jar finance-manager.jar`.
 
 ## Структура репозитория
 
 ```text
 .
-├── .github/workflows/ci.yml        CI: сборка, тесты, проверки
+├── .github/workflows/ci-cd.yml     CI/CD: сборка, тесты, релизы
 ├── .mvn/                            настройки Maven Wrapper и JVM для форматтера
 ├── config/checkstyle/checkstyle.xml правила Checkstyle
 ├── docs/ARCHITECTURE.md             описание модулей
