@@ -18,6 +18,7 @@
 - [Возможности](#возможности)
 - [Требования](#требования)
 - [Сборка и запуск](#сборка-и-запуск)
+- [Docker и GHCR](#docker-и-ghcr)
 - [Как пользоваться](#как-пользоваться)
 - [Поддерживаемые команды](#поддерживаемые-команды)
 - [Пример сессии](#пример-сессии)
@@ -84,6 +85,37 @@ java -jar target/finance-manager.jar --data-dir /tmp/finance-data
 Быстрая сборка без тестов и проверок: `./mvnw package -DskipTests -Dcheckstyle.skip -Dspotless.check.skip -Djacoco.skip`.
 
 > Кириллица в консоли Windows: приложение читает ввод в кодировке консоли. Если символы отображаются неверно, выполните `chcp 65001` перед запуском.
+
+## Docker и GHCR
+
+Для запуска опубликованной версии нужен Docker в режиме Linux-контейнеров.
+Java и Maven на компьютере устанавливать не требуется.
+
+```bash
+docker pull ghcr.io/prognen/java-finance-manager:latest
+docker run --rm -it -v finance-data:/app/data ghcr.io/prognen/java-finance-manager:latest
+```
+
+Введите `help` для просмотра команд и `exit` для выхода. Именованный том
+`finance-data` сохраняет кошельки между запусками. Без тома данные удалятся вместе с контейнером.
+
+Для локальной сборки из корня репозитория выполните:
+
+```bash
+docker build -t finance-manager:local .
+docker run --rm -it finance-manager:local
+```
+
+В [Dockerfile](Dockerfile) этап `build` собирает JAR из исходников через Maven Wrapper
+на JDK 21. В этап `runtime` на JRE 21 копируется только JAR. Приложение работает
+от пользователя `finance`.
+
+После успешной проверки Java-проекта джоба `docker` собирает образ.
+При push в `main` она публикует его в GitHub Container Registry с тегами `latest`
+и `sha-<полный SHA коммита>`. При отправке тега `v*` вместо `latest` используется
+имя тега. Для воспроизведения конкретной сборки замените `latest` в обеих командах
+на её SHA-тег из шага **Set image tags** в [GitHub Actions](https://github.com/prognen/java-finance-manager/actions).
+Для остальных веток, pull request и ручных запусков публикация отключена.
 
 ## Как пользоваться
 
