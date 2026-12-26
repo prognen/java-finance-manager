@@ -1,0 +1,44 @@
+---
+- name: Deploy Finance Manager
+  hosts: finance
+  gather_facts: false
+  vars:
+    image: "{{ lookup('env', 'DEPLOY_IMAGE') }}"
+  tasks:
+    - name: Require an immutable image from this project
+      ansible.builtin.assert:
+        that:
+          - image is match('^ghcr[.]io/prognen/java-finance-manager@sha256:[0-9a-f]{64}$')
+
+    - name: Run the published image
+      community.docker.docker_container:
+        name: finance-manager
+        image: "{{ image }}"
+        state: started
+        restart_policy: unless-stopped
+        command: ["--serve"]
+        published_ports:
+          - "127.0.0.1:8080:8080"
+        cap_drop: [ALL]
+        security_opts:
+          - "no-new-privileges:true"
+
+    - name: Wait for the application on the target
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/health
+        use_proxy: false
+      register: health
+      until: health.status == 200 and health.json.status == 'ok'
+      retries: 20
+      delay: 2
+
+    - name: Check a calculation on the target
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/balance?income=1000&expense=200
+        use_proxy: false
+      register: result
+      failed_when: result.status != 200 or result.json.balance != 800
+
+    - name: Report the verified response
+      ansible.builtin.debug:
+        msg: "HTTP {{ result.status }}, balance={{ result.json.balance }}"

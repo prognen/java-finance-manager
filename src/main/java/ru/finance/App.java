@@ -19,7 +19,11 @@ public final class App {
 
     private App() {}
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
+        if (args.length == 1 && "--serve".equals(args[0])) {
+            FinanceServer.start(8080);
+            return;
+        }
         Path dataDirectory = dataDirectory(args);
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, inputCharset()));
         StreamConsole console = new StreamConsole(in, System.out);

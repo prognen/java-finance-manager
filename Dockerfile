@@ -13,4 +13,5 @@ RUN addgroup -S finance && adduser -S -G finance finance \
     && mkdir data && chown finance:finance data
 COPY --from=build /build/target/finance-manager.jar ./
 USER finance
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "finance-manager.jar"]
